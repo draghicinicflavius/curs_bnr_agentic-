@@ -1,0 +1,92 @@
+Plan Detaliat pentru Implementarea Optimizării Hiperparametrilor cu Optuna pentru Predicția Cursului Valutar ZAR
+Data creării planului: 21 aprilie 2026
+Autor: GitHub Copilot (asistent AI)
+Context: Acest plan se bazează pe analiza fișierelor curs_bnr.py și idei_de_imbunatatire.md. Codul actual (curs_bnr.py) folosește un model RandomForestRegressor simplu cu parametri neoptimizati (n_estimators=10, max_depth=3) pentru a prezice cursul ZAR (Randul sud-african) pe baza datelor simulate. Ideile de îmbunătățire (idei_de_imbunatatire.md) menționează explicit optimizarea parametrilor modelului folosind Optuna, alături de alte idei precum adăugarea de noi modele (e.g., LSTM), refactoring în front-end/back-end și integrarea de date economice suplimentare. Acest plan se concentrează exclusiv pe optimizarea hiperparametrilor cu Optuna pentru modelul RandomForestRegressor existent, ca prim pas de îmbunătățire.
+
+Scopul planului: Să optimizeze hiperparametrii modelului RandomForestRegressor pentru a minimiza eroarea MSE (Mean Squared Error) în predicția cursului ZAR. Optuna va fi folosit pentru căutarea automată a celor mai buni parametri (e.g., n_estimators, max_depth, min_samples_split). Planul este pas cu pas, modular și permite revenirea la versiunea originală dacă este necesar. După implementare, modelul optimizat va fi integrat în codul principal.
+
+Premise și Riscuri:
+
+Codul actual folosește date simulate; în viitor, se pot adăuga date reale din BNR sau alte surse.
+Optuna necesită instalare; asigurați-vă că aveți Python 3.7+ și pip.
+Timp estimat pentru implementare: 2-4 ore, inclusiv testare.
+Riscuri: Optimizarea poate duce la overfitting dacă datele sunt insuficiente; validați cu date noi.
+Pasul 1: Analiza și Pregătirea Codului Actual
+Descriere: Revizuiți codul din curs_bnr.py pentru a identifica hiperparametrii care pot fi optimizați. Din analiza, modelul RandomForestRegressor are parametri precum n_estimators (număr de arbori), max_depth (adâncimea maximă), min_samples_split (număr minim de mostre pentru split), min_samples_leaf (număr minim de mostre pe frunză) și random_state (fixat la 42 pentru reproducibilitate).
+Activități:
+Identificați parametrii actuali: n_estimators=10, max_depth=3 (slabi intenționat).
+Verificați metricile de evaluare: MSE este calculată pe setul de testare.
+Asigurați-vă că datele sunt împărțite corespunzător (80% antrenare, 20% testare) și că random_state=42 este folosit pentru consistență.
+Rezultat așteptat: Lista hiperparametrilor candidați pentru optimizare: n_estimators (10-200), max_depth (3-20), min_samples_split (2-10), min_samples_leaf (1-5).
+Timp estimat: 15 minute.
+Pasul 2: Instalarea și Configurarea Optuna
+Descriere: Instalați Optuna și verificați compatibilitatea cu mediul Python.
+Activități:
+Rulați comanda pip install optuna în terminal (sau conda install -c conda-forge optuna dacă folosiți Conda).
+Verificați instalarea: importați import optuna în Python și rulați un test simplu (e.g., print(optuna.__version__)).
+Dacă apare eroare, instalați dependențe suplimentare (e.g., pip install scikit-learn pandas numpy dacă nu sunt deja instalate).
+Rezultat așteptat: Optuna este instalat și funcțional. Adăugați import optuna la începutul fișierului curs_bnr.py.
+Timp estimat: 10 minute.
+Pasul 3: Definirea Funcției Obiectiv pentru Optuna
+Descriere: Creați o funcție care antrenează modelul cu parametrii sugerați de Optuna și returnează MSE ca metrică de optimizare (minimizare).
+Activități:
+Definiți funcția objective(trial) care:
+Sugerează valori pentru hiperparametri folosind metode Optuna (e.g., trial.suggest_int('n_estimators', 10, 200)).
+Antrenează modelul RandomForestRegressor cu parametrii sugerați pe setul de antrenare.
+Calculează MSE pe setul de testare.
+Returnează MSE.
+Asigurați-vă că funcția folosește aceleași date și împărțire ca în codul original pentru consistență.
+Rezultat așteptat: Funcția obiectiv este definită și testată manual (rulați-o cu valori fixe pentru a verifica că returnează un număr float).
+Timp estimat: 30 minute.
+Pasul 4: Configurarea Studiului Optuna
+Descriere: Creați un studiu Optuna pentru a gestiona optimizarea.
+Activități:
+Creați un obiect study = optuna.create_study(direction='minimize') (minimizați MSE).
+Specificați numărul de trial-uri (e.g., 50-100 pentru început) folosind study.optimize(objective, n_trials=100).
+Adăugați opțiuni pentru reproducibilitate: study.optimize(objective, n_trials=100, timeout=600) (timeout de 10 minute).
+Opțional: Adăugați pruning (e.g., MedianPruner) pentru a opri trial-uri proaste devreme.
+Rezultat așteptat: Studiul este configurat și gata să ruleze. Afișați cele mai bune parametri găsiți cu print(study.best_params).
+Timp estimat: 20 minute.
+Pasul 5: Rularea Optimizării și Analiza Rezultatelor
+Descriere: Executați optimizarea și analizați rezultatele.
+Activități:
+Rulați scriptul cu optimizarea activată (adăugați codul în curs_bnr.py după antrenarea modelului de bază).
+Monitorizați progresul: Optuna va afișa trial-uri în consolă.
+După finalizare, extrageți cei mai buni parametri: best_params = study.best_params.
+Comparați MSE-ul optimizat cu cel original (ar trebui să fie mai mic).
+Rezultat așteptat: Parametri optimizați (e.g., n_estimators=150, max_depth=10) și o reducere a MSE-ului.
+Timp estimat: 15-30 minute (în funcție de numărul de trial-uri).
+Pasul 6: Integrarea Rezultatelor în Codul Principal
+Descriere: Actualizați modelul de bază să folosească parametrii optimizați.
+Activități:
+Înlocuiți parametrii hardcodati în RandomForestRegressor cu best_params.
+Adăugați o secțiune pentru a salva/stoca parametrii optimizați (e.g., într-un fișier JSON sau variabilă).
+Reantrenați modelul cu parametrii noi și recalculați MSE-ul.
+Rezultat așteptat: Codul rulează cu modelul optimizat, afișând MSE-ul îmbunătățit.
+Timp estimat: 15 minute.
+Pasul 7: Testare și Validare
+Descriere: Asigurați-vă că optimizarea nu introduce erori și că modelul generalizează bine.
+Activități:
+Rulați scriptul de mai multe ori pentru a verifica consistența (datorită random_state).
+Testați cu date noi simulate (extindeți setul de date) pentru a verifica overfitting.
+Comparați predicții manuale cu valori așteptate.
+Dacă MSE-ul nu se îmbunătățește semnificativ, revizuiți intervalul parametrilor sau adăugați mai multe trial-uri.
+Rezultat așteptat: Model stabil, fără erori, cu MSE mai mic decât originalul.
+Timp estimat: 20 minute.
+Pasul 8: Documentare și Backup
+Descriere: Documentați schimbările pentru viitor.
+Activități:
+Adăugați comentarii în cod pentru secțiunile Optuna.
+Creați un backup al versiunii originale (curs_bnr_original.py).
+Actualizați idei_de_imbunatatire.md cu rezultatele optimizării (e.g., "Optimizarea cu Optuna a redus MSE-ul de la X la Y").
+Opțional: Adăugați un fișier optuna_results.txt cu log-ul studiului.
+Rezultat așteptat: Cod documentat și versiuni backup disponibile.
+Timp estimat: 10 minute.
+Pasul 9: Următorii Pași și Extinderi (Opționale)
+După implementare, considerați:
+Adăugarea de noi modele (e.g., XGBoost, LSTM) și optimizarea lor cu Optuna.
+Integrarea datelor economice reale (e.g., dobânda BNR, inflația) ca feature-uri suplimentare.
+Refactoring în front-end cu Streamlit și back-end cu FastAPI, inclusiv un tab pentru Optuna Dashboard.
+Salvarea modelului antrenat cu joblib pentru reutilizare.
+Timp estimat pentru extinderi: Variabil, în funcție de complexitate.
+Acest plan este modular; puteți opri după orice pas pentru verificare. Dacă întâmpinați probleme, consultați documentația Optuna (https://optuna.readthedocs.io/). Copiați acest plan într-un document text (e.g., plan_optuna_zar.txt) și confirmați când sunteți gata să începem implementarea.
